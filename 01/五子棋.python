@@ -1,0 +1,169 @@
+import pygame
+import sys
+
+# 初始化Pygame
+pygame.init()
+
+# 游戏配置
+BOARD_SIZE = 15  # 棋盘尺寸（15x15）
+CELL_SIZE = 40   # 每个格子的大小（像素）
+MARGIN = 30      # 棋盘边缘间距
+SCREEN_WIDTH = CELL_SIZE * (BOARD_SIZE - 1) + MARGIN * 2
+SCREEN_HEIGHT = SCREEN_WIDTH  # 正方形棋盘
+
+# 颜色定义
+BLACK = (0, 0, 0)
+WHITE = (255, 255, 255)
+GRAY = (169, 169, 169)
+RED = (255, 0, 0)
+BLUE = (0, 0, 255)
+
+# 设置屏幕
+screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+pygame.display.set_caption("五子棋游戏")
+
+# 初始化棋盘（0:空，1:黑棋，2:白棋）
+board = [[0 for _ in range(BOARD_SIZE)] for _ in range(BOARD_SIZE)]
+current_player = 1  # 1:黑棋先行，2:白棋
+game_over = False
+winner = 0
+
+# 字体设置
+font = pygame.font.Font(None, 40)
+small_font = pygame.font.Font(None, 28)
+
+def draw_board():
+    """绘制棋盘"""
+    screen.fill(GRAY)  # 棋盘背景色
+    
+    # 绘制横线和竖线
+    for i in range(BOARD_SIZE):
+        # 横线
+        y = MARGIN + i * CELL_SIZE
+        pygame.draw.line(screen, BLACK, (MARGIN, y), (SCREEN_WIDTH - MARGIN, y), 2)
+        # 竖线
+        x = MARGIN + i * CELL_SIZE
+        pygame.draw.line(screen, BLACK, (x, MARGIN), (x, SCREEN_HEIGHT - MARGIN), 2)
+    
+    # 绘制天元和星位（传统五子棋点位）
+    star_positions = [(3, 3), (3, 11), (7, 7), (11, 3), (11, 11)]
+    for (x, y) in star_positions:
+        center_x = MARGIN + x * CELL_SIZE
+        center_y = MARGIN + y * CELL_SIZE
+        pygame.draw.circle(screen, BLACK, (center_x, center_y), 6)
+
+def draw_pieces():
+    """绘制棋子"""
+    for row in range(BOARD_SIZE):
+        for col in range(BOARD_SIZE):
+            if board[row][col] != 0:
+                center_x = MARGIN + col * CELL_SIZE
+                center_y = MARGIN + row * CELL_SIZE
+                color = BLACK if board[row][col] == 1 else WHITE
+                # 绘制棋子
+                pygame.draw.circle(screen, color, (center_x, center_y), CELL_SIZE // 2 - 2)
+                # 绘制棋子边框
+                pygame.draw.circle(screen, BLACK, (center_x, center_y), CELL_SIZE // 2 - 2, 2)
+
+def check_win(row, col, player):
+    """检查是否获胜"""
+    # 定义四个方向：水平、垂直、左上到右下、右上到左下
+    directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
+    
+    for dx, dy in directions:
+        count = 1  # 当前位置已经有一个棋子
+        # 正向检查
+        for i in range(1, 5):
+            r = row + dx * i
+            c = col + dy * i
+            if 0 <= r < BOARD_SIZE and 0 <= c < BOARD_SIZE and board[r][c] == player:
+                count += 1
+            else:
+                break
+        # 反向检查
+        for i in range(1, 5):
+            r = row - dx * i
+            c = col - dy * i
+            if 0 <= r < BOARD_SIZE and 0 <= c < BOARD_SIZE and board[r][c] == player:
+                count += 1
+            else:
+                break
+        # 五子连线则获胜
+        if count >= 5:
+            return True
+    return False
+
+def get_board_position(mouse_x, mouse_y):
+    """将鼠标位置转换为棋盘坐标"""
+    row = round((mouse_y - MARGIN) / CELL_SIZE)
+    col = round((mouse_x - MARGIN) / CELL_SIZE)
+    # 检查是否在棋盘范围内
+    if 0 <= row < BOARD_SIZE and 0 <= col < BOARD_SIZE:
+        return row, col
+    return None
+
+def draw_game_info():
+    """绘制游戏信息（当前玩家、胜负结果）"""
+    if game_over:
+        if winner == 1:
+            text = font.render("黑棋获胜！", True, RED)
+        else:
+            text = font.render("白棋获胜！", True, BLUE)
+        screen.blit(text, (SCREEN_WIDTH // 2 - text.get_width() // 2, 10))
+        
+        restart_text = small_font.render("按R重新开始 | 按Q退出游戏", True, BLACK)
+        screen.blit(restart_text, (SCREEN_WIDTH // 2 - restart_text.get_width() // 2, SCREEN_HEIGHT - 30))
+    else:
+        player_text = "当前玩家：黑棋" if current_player == 1 else "当前玩家：白棋"
+        color = BLACK if current_player == 1 else WHITE
+        text = font.render(player_text, True, color, GRAY)
+        screen.blit(text, (10, 10))
+
+def restart_game():
+    """重新开始游戏"""
+    global board, current_player, game_over, winner
+    board = [[0 for _ in range(BOARD_SIZE)] for _ in range(BOARD_SIZE)]
+    current_player = 1
+    game_over = False
+    winner = 0
+
+# 游戏主循环
+clock = pygame.time.Clock()
+while True:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+        
+        # 鼠标点击落子
+        if event.type == pygame.MOUSEBUTTONDOWN and not game_over:
+            if event.button == 1:  # 左键点击
+                mouse_x, mouse_y = pygame.mouse.get_pos()
+                pos = get_board_position(mouse_x, mouse_y)
+                if pos:
+                    row, col = pos
+                    if board[row][col] == 0:  # 该位置为空
+                        board[row][col] = current_player
+                        # 检查是否获胜
+                        if check_win(row, col, current_player):
+                            game_over = True
+                            winner = current_player
+                        # 切换玩家
+                        current_player = 2 if current_player == 1 else 1
+        
+        # 键盘控制
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_r:  # 重新开始
+                restart_game()
+            if event.key == pygame.K_q:  # 退出游戏
+                pygame.quit()
+                sys.exit()
+    
+    # 绘制游戏元素
+    draw_board()
+    draw_pieces()
+    draw_game_info()
+    
+    # 更新屏幕
+    pygame.display.flip()
+    clock.tick(30)

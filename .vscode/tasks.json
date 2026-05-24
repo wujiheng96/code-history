@@ -1,0 +1,35 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build active file (auto C/C++)",
+      "type": "shell",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "build", "isDefault": true },
+
+      "command": "${workspaceFolder}/.vscode/build.sh",
+      "args": [
+        "${file}",
+        "${workspaceFolder}/.build/${fileBasenameNoExtension}"
+      ],
+
+      "windows": {
+        "command": "powershell",
+        "args": [
+          "-ExecutionPolicy", "Bypass",
+          "-File",
+          "${workspaceFolder}\\.vscode\\build.ps1",
+          "${file}",
+          "${workspaceFolder}\\.build\\${fileBasenameNoExtension}"
+        ]
+      },
+
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "shared"
+      }
+    }
+  ]
+}
