@@ -67,3 +67,6 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# 编译输出（本地构建产物，不入库）
+.build/
